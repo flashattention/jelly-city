@@ -2,13 +2,18 @@
 export const isPhone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const STEPS = [1.5, 1.25, 1, 0.85];
 // o.steps: 휴대폰 해상도 단계(높은 것부터) · o.start: 시작 단계 번호 (드림 러너는 더 선명하게)
+// 돌려주는 조종기 set(o): 단계만 바꿔 다시 시작 (드림 러너 고화질 단추) — PC 는 아무 일도 안 한다
 export function autoRes(renderer, pcMax = 2, o = {}) {
   const dpr = devicePixelRatio || 1;
-  if (!isPhone) { renderer.setPixelRatio(Math.min(pcMax, dpr)); return; }
-  const ST = o.steps || STEPS;
-  const levels = ST.filter((v) => v < dpr).length ? [...new Set(ST.map((v) => Math.min(v, dpr)))] : [dpr];
-  let i = Math.min(o.start || 0, levels.length - 1), sum = 0, n = 0, last = performance.now(), goodT = 0, ups = 0;
-  renderer.setPixelRatio(levels[i]);
+  if (!isPhone) { renderer.setPixelRatio(Math.min(pcMax, dpr)); return { set() {} }; }
+  let levels, i, sum = 0, n = 0, last = performance.now(), goodT = 0, ups = 0;
+  const set = (q) => {
+    const ST = q.steps || STEPS;
+    levels = ST.filter((v) => v < dpr).length ? [...new Set(ST.map((v) => Math.min(v, dpr)))] : [dpr];
+    i = Math.min(q.start || 0, levels.length - 1); sum = 0; n = 0; goodT = 0; ups = 0;
+    renderer.setPixelRatio(levels[i]);
+  };
+  set(o);
   const loop = (now) => {
     requestAnimationFrame(loop);
     const ms = now - last; last = now;
@@ -22,4 +27,5 @@ export function autoRes(renderer, pcMax = 2, o = {}) {
     if (goodT >= 8 && i > 0 && ups < 2) { renderer.setPixelRatio(levels[--i]); goodT = 0; ups++; }
   };
   requestAnimationFrame(loop);
+  return { set };
 }

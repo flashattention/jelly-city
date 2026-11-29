@@ -5,6 +5,8 @@ export default {
   '은': 'Silver',
   '동': 'Bronze',
   '언어 · Language': 'Language',
+  '고화질': 'HD',
+  '더 선명하게(최대 3배) · 휴대폰이 뜨거워지고 배터리를 더 써요': 'Sharper (up to 3×) · your phone may get warm and use more battery',
 };
 export const PATTERNS = [
   ['^(꿈|지옥|이공간|시대) 1개를 지났어요$', 'passed 1 $1'],

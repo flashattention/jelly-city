@@ -65,7 +65,11 @@ const logged = () => !!account.session && !!account.user;
 // ---------- 3D ----------
 // 휴대폰(토스)도 계단 현상 막기 켬 + 해상도 1.25 ~ 2배 (6-28: 예전엔 끄고 0.85 까지 내려 PC 보다 훨씬 흐릿했다)
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
-autoRes(renderer, 2, { steps: [2, 1.75, 1.5, 1.25], start: 1 });
+// 고화질 단추(6-29, 휴대폰만): 켜면 3배까지 가장 높은 단계부터 · 기본은 최대 2배 · 1.75 시작
+const RES_STD = { steps: [2, 1.75, 1.5, 1.25], start: 1 }, RES_HD = { steps: [3, 2.5, 2, 1.75], start: 0 };
+const hdOn = () => { try { return localStorage.getItem('dr-hd') === '1'; } catch { return false; } };
+const resCtl = autoRes(renderer, 2, hdOn() ? RES_HD : RES_STD);
+{ const b = $('hd-btn'); if (isPhone && b) { b.classList.remove('hidden'); b.classList.toggle('on', hdOn()); b.onclick = () => { const on = !hdOn(); try { localStorage.setItem('dr-hd', on ? '1' : '0'); } catch { /* 이번만 */ } b.classList.toggle('on', on); resCtl.set(on ? RES_HD : RES_STD); }; } }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1600);
