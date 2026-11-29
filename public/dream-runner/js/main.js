@@ -63,8 +63,9 @@ function anonId() {
 const logged = () => !!account.session && !!account.user;
 
 // ---------- 3D ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !isPhone, powerPreference: 'high-performance' });
-autoRes(renderer, 2);
+// 휴대폰(토스)도 계단 현상 막기 켬 + 해상도 1.25 ~ 2배 (6-28: 예전엔 끄고 0.85 까지 내려 PC 보다 훨씬 흐릿했다)
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+autoRes(renderer, 2, { steps: [2, 1.75, 1.5, 1.25], start: 1 });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1600);
