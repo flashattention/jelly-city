@@ -20,6 +20,7 @@ import { GOOGLE_CLIENT_ID, DEV_LOGIN, verifyGoogle, readJson } from './auth.js';
 import { DreamBoard, dreamApi } from './dream-runner/leaderboard.js';
 import { TossAccounts, tossAccountApi, cors as tossCors } from './toss.js';
 import { PlayTime, playtimeApi } from './playtime.js';
+import { EqSaves, eqApi } from './equestrian/save.js';
 import { seoulApi } from './seoul.js';
 import { Board, boardApi } from './board.js';
 import { DreamRooms } from './dream-runner/rooms.js';
@@ -76,6 +77,7 @@ const dreamBoard = new DreamBoard(DATA_DIR); // 드림 러너 리더보드
 const swMetrics = new SwMetrics(DATA_DIR); // 젤리 서울 러너 이용 지표 (익명)
 const GAME_IDS = fs.readdirSync(path.join(ROOT, 'public')).filter((d) => /^jelly-[a-z]+$/.test(d) && d !== 'jelly-city');
 const playtime = new PlayTime(DATA_DIR); // 게임마다 플레이 시간 (메인 화면 카드 · 인기순)
+const eqSaves = new EqSaves(DATA_DIR); // 이퀘스트리안: 포브리지(따로 올린 게임)의 구글 로그인 · 서버 저장
 const cosmetics = new Cosmetics(DATA_DIR); cosmetics.dream = dreamBoard; // 치장 · 업적 (모든 게임 공용)
 // 토스 미니앱: 계정 · 드림 러너 기록을 웹과 따로 (같은 서버 · 같은 게임 코드, 파일만 다르다)
 const toss = new TossAccounts(DATA_DIR);
@@ -193,6 +195,8 @@ async function api(req, res, url) {
     const acct = sid && (world.userOf(sid)?.sub || toss.read(sid));
     if (acct && rateLimited('user', acct, { req, res, json, where: url.pathname })) return;
   } else if (req.method === 'GET' && rateLimited('get', ip, { req, res, json, where: url.pathname })) return;
+  // 이퀘스트리안: 포브리지 — 게임은 Vercel 에 따로, 이 서버는 로그인 · 저장만(/api/eq/...)
+  if (url.pathname.startsWith('/api/eq/')) return eqApi(req, res, url, eqSaves, json);
   // 토스 미니앱: /api/toss/... 는 토스 계정으로, 드림 러너 · 치장 API 를 토스 저장소에 그대로 쓴다
   if (url.pathname.startsWith('/api/toss/')) {
     tossCors(res);
@@ -551,7 +555,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
     try { swMetrics.flush(); } catch (e) { console.error('지표 저장 실패', e); }
     try { sec.dirty = true; sec.save(); } catch (e) { console.error('보안 기록 저장 실패', e); }
     try { world.save(); console.log('💾 세계를 저장했어요'); } catch (e) { console.error('저장 실패', e); }
-    dreamBoard.save(); dreamToss.save(); toss.save(); playtime.save(); cosmetics.save(); board.save(); driftRecords.save(); tenRecords.save(); survRecords.save(); wordDict.save(); typeRecords.save(); mergeRecords.save(); slideRecords.save(); arcadeRecords.save();
+    dreamBoard.save(); dreamToss.save(); toss.save(); playtime.save(); eqSaves.flush(); cosmetics.save(); board.save(); driftRecords.save(); tenRecords.save(); survRecords.save(); wordDict.save(); typeRecords.save(); mergeRecords.save(); slideRecords.save(); arcadeRecords.save();
     setTimeout(() => process.exit(0), 500);
   });
 }
